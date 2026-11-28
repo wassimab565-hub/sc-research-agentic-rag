@@ -3,7 +3,7 @@ from collections.abc import Iterable
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import Depends, FastAPI, File, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 import time
@@ -27,9 +27,11 @@ from sc_research_agentic_rag.api.schemas import (
     RelatedPaperOut,
     RelatedResponse,
     StepOut,
+    UploadOut,
     VerificationOut,
 )
 from sc_research_agentic_rag.api.services import AppServices, build_services
+from sc_research_agentic_rag.api.uploads import UploadError, ingest_upload
 from sc_research_agentic_rag.embeddings import EmbeddingError
 from sc_research_agentic_rag.graph import GraphError, GraphQueries
 from sc_research_agentic_rag.llm import LLMError
@@ -51,6 +53,8 @@ def _error_handler(status: int):
 
     return handler
 
+async def _upload_error_handler(request: Request, exc: UploadError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 def create_app(services: AppServices | None = None) -> FastAPI:
     """`services` is given by tests; without it the services are built at startup (lifespan)."""
@@ -73,6 +77,7 @@ def create_app(services: AppServices | None = None) -> FastAPI:
     for error in (LLMError, EmbeddingError, VectorStoreError, GraphError):
         app.add_exception_handler(error, _error_handler(503))
     app.add_exception_handler(ValueError, _error_handler(422))
+    app.add_exception_handler(UploadError, _upload_error_handler)
 
     @app.get("/health")
     def health(services: AppServices = Depends(get_services)) -> dict[str, Any]:
@@ -154,6 +159,14 @@ def create_app(services: AppServices | None = None) -> FastAPI:
         with services.lock:
             return collect_papers(services.store.scroll_payloads())
 
+    @app.post("/papers/upload", response_model=UploadOut)
+    def upload_paper(file: UploadFile = File(...), services: AppServices = Depends(get_services)) -> UploadOut:
+        content = file.file.read(services.max_upload_bytes + 1)
+        if len(content) > services.max_upload_bytes:
+            raise UploadError(413, f"file larger than {services.max_upload_bytes} bytes")
+        with services.lock:
+            return ingest_upload(services, file.filename or "", content)
+        
     @app.get("/graph/concept", response_model=ConceptResponse)
     def graph_concept(
         name: str = Query(min_length=1),

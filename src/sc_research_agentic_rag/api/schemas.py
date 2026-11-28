@@ -158,3 +158,9 @@ class RelatedPaperOut(BaseModel):
 class RelatedResponse(BaseModel):
     uid: str
     papers: list[RelatedPaperOut]
+
+
+class UploadOut(BaseModel):
+    paper_uid: str
+    filename: str
+    chunks: int
