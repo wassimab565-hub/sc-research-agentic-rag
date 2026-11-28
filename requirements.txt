@@ -1,1 +1,1 @@
--e .[dev,api]
+-e .[dev,api,ui]

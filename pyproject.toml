@@ -23,6 +23,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 api = ["fastapi>=0.165", "uvicorn>=0.54", "python-multipart>=0.0.34"]
+ui = ["streamlit>=1.67"]
 
 [project.scripts]
 sc-research = "sc_research_agentic_rag.main:main"
