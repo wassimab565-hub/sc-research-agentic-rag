@@ -6,7 +6,7 @@ from typing import Any
 import streamlit as st
 
 from sc_research_agentic_rag.ui.client import ApiClient, ApiError
-from sc_research_agentic_rag.ui.config import UiSettings
+from sc_research_agentic_rag.ui.common import get_client
 from sc_research_agentic_rag.ui.render import answer_markdown, format_source
 
 CLAIM_ICONS = {
@@ -16,11 +16,6 @@ CLAIM_ICONS = {
 
 st.set_page_config(page_title="SC Research", layout="wide")
 
-
-@st.cache_resource
-def get_client() -> ApiClient:
-    settings = UiSettings()
-    return ApiClient(settings.api_url, settings.timeout)
 
 
 @st.cache_data(ttl=15, show_spinner=False)
